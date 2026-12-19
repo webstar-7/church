@@ -286,6 +286,9 @@ img,svg,canvas,video{max-width:100%}
 </div>
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>window.NT_CLOUD={"app": "church", "product": "Church and Association Manager", "buyUrl": "https://nyansatek.systems/product-church.html", "price": {"standard": 200, "yearly": 2000}};</script>
+<script src="cloud.js"></script>
 <script>
 (function(){
 'use strict';
@@ -341,7 +344,7 @@ K.icon=n=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+(I
 
 /* ================= storage ================= */
 const KEY=()=>'nyansatek_sample_'+C.id;
-function save(){try{localStorage.setItem(KEY(),JSON.stringify(S));}catch(e){}}
+function save(){if(window.NTC&&NTC.on()){NTC.changed();return;}try{localStorage.setItem(KEY(),JSON.stringify(S));}catch(e){}}
 function load(){
   let d=null;try{d=JSON.parse(localStorage.getItem(KEY()));}catch(e){}
   if(d&&d.v===C.version){S=d;}else{reseed();}
@@ -356,7 +359,7 @@ function reseed(){
 Object.defineProperty(K,'S',{get:()=>S});
 K.save=save;
 K.T=n=>{if(!S.t[n])S.t[n]=[];return S.t[n];};
-K.uid=p=>(p||'x')+(++S.seq);
+K.uid=p=>(p||'x')+(window.NTC&&NTC.on()?NTC.rid():(++S.seq));
 K.get=(n,id)=>K.T(n).find(r=>r.id===id);
 K.add=(n,row)=>{row.id=row.id||K.uid(n[0]);K.T(n).push(row);save();return row;};
 K.upd=(n,id,patch)=>{const r=K.get(n,id);if(r)Object.assign(r,patch);save();return r;};
@@ -372,7 +375,7 @@ K.log=text=>{const a=K.T('activity');a.unshift({id:K.uid('a'),at:new Date().toIS
 
 /* ================= SMS queue ================= */
 const segs=m=>Math.max(1,Math.ceil(String(m).length/160));
-K.sms=(to,msg,kind,name)=>{
+K.sms=(to,msg,kind,name)=>{if(window.NTC&&NTC.on())return NTC.sms(to,msg,kind,name);
   if(!to)return false;
   K.T('sms').unshift({id:K.uid('m'),to:String(to),name:name||'',msg,kind:kind||'General',status:'queued',at:new Date().toISOString(),credits:segs(msg)});
   save();chromeTop();
@@ -693,7 +696,7 @@ function renderSms(el){
 }
 
 /* ================= settings ================= */
-function renderSettings(el){
+function renderSettings(el){if(window.NTC&&NTC.on()){NTC.settings(el);return;}
   const st=S.settings;
   el.innerHTML='<div class="grid2"><div class="stack"><div class="card"><h3>Organisation</h3><div class="fgrid">'+
    '<label class="fld full"><span>Name shown on receipts and screens</span><input id="s_org" value="'+esc(st.org)+'"></label>'+
@@ -718,8 +721,10 @@ function renderSettings(el){
 }
 
 /* ================= shell ================= */
+function allowed(n){return !n.roles||!user||n.roles.includes(user.role);}
+function allNavDefs(){return [{id:'dashboard',label:'Overview',icon:'home'}].concat(C.nav,[{id:'sms',label:'Messages',icon:'msg'},{id:'settings',label:'Settings',icon:'gear'}]);}
 function navItems(){
-  return [{id:'dashboard',label:'Overview',icon:'home'}].concat(C.nav,[{gap:1},{id:'sms',label:'Messages',icon:'msg'},{id:'settings',label:'Settings',icon:'gear'}]);
+  return [{id:'dashboard',label:'Overview',icon:'home'}].concat(C.nav,[{gap:1},{id:'sms',label:'Messages',icon:'msg'},{id:'settings',label:'Settings',icon:'gear'}]).filter(n=>!(window.NTC&&NTC.on()&&n.id==='sms')).filter(allowed);
 }
 function titleOf(id){const n=navItems().find(x=>x.id===id);return n?n.label:'';}
 function chromeSide(){
@@ -727,16 +732,18 @@ function chromeSide(){
   s.innerHTML='<div class="brand"><div class="mono">'+esc(initials(S.settings.org))+'</div><div><b>'+esc(S.settings.org)+'</b><small>'+esc(C.product)+'</small><span class="nt-by"><svg class="nt-logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="#D9A833" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"><path d="M32 32C32 21 24 15 18 20C12 25 15 34 24 34C29 34 32 31 32 32C32 40 40 47 46 43"/><path d="M32 32C32 21 40 15 46 20C52 25 49 34 40 34C36.4 34 33.6 32.6 32.4 30.8M30.2 33.6C27 39 20 45 18 43"/></g></svg><span>by <b>NYANSATEK</b></span></span></div></div><nav class="nav" aria-label="Main">'+
    navItems().map(n=>n.gap?'<div class="gap"></div>':'<button type="button" data-nav="'+n.id+'" class="'+(n.id===cur?'on':'')+'">'+K.icon(n.icon)+'<span>'+esc(n.label)+'</span></button>').join('')+'</nav>'+
    '<div class="foot"><div><b>'+esc(user?user.name:'')+'</b><span>'+esc(user?user.role:'')+'</span></div><button type="button" data-act="logout">Sign out</button></div>';
-  s.onclick=e=>{const b=e.target.closest('[data-nav]');if(b){go(b.dataset.nav);return;}if(e.target.closest('[data-act="logout"]')){sessionStorage.removeItem(KEY()+'_u');user=null;showLogin();}};
+  s.onclick=e=>{const b=e.target.closest('[data-nav]');if(b){go(b.dataset.nav);return;}if(e.target.closest('[data-act="logout"]')){if(window.NTC&&NTC.on()){NTC.signOut();return;}sessionStorage.removeItem(KEY()+'_u');user=null;showLogin();}};
 }
 function chromeTop(){
   const t=document.getElementById('top');if(!t)return;
   const q=K.T('sms').filter(m=>m.status==='queued').length;
   t.innerHTML='<h1>'+esc(titleOf(cur))+'</h1><div class="r"><button type="button" class="net'+(S.online?' on':'')+'" data-act="net" title="Demo switch \u2014 simulates the internet connection"><span class="dot"></span>'+(S.online?'Online \u2014 sending SMS':'Working offline')+'</button><span class="chip">SMS credits <b>'+S.sms.balance+'</b>'+(q?'<i>'+q+' waiting</i>':'')+'</span></div>';
   t.onclick=e=>{if(e.target.closest('[data-act="net"]'))setOnline(!S.online);};
+  if(window.NTC&&NTC.on())NTC.top(t);
 }
 function chromeAll(){chromeSide();chromeTop();}
 function go(id){
+  const nd=allNavDefs().find(n=>n.id===id);if(nd&&!allowed(nd))id='dashboard';
   cur=id;chromeAll();
   const el=document.getElementById('view');
   el.onclick=el.onchange=el.oninput=null;
@@ -764,6 +771,7 @@ K.start=cfg=>{
   r.setProperty('--accent-soft',hex2rgba(C.accent,.18));r.setProperty('--ink-soft',hex2rgba(C.ink,.1));
   document.title=C.name+' \u2014 '+C.product;
   const st=document.createElement('style');st.textContent=RCPT_CSS;document.head.appendChild(st);
+  if(window.NTC&&NTC.boot({C,K,getS:()=>S,setS:v=>{S=v;},setUser:u=>{user=u;},enter,go,cur:()=>cur,chromeAll,navDefs:allNavDefs}))return;
   load();
   let u=null;try{u=JSON.parse(sessionStorage.getItem(KEY()+'_u'));}catch(e){}
   if(u){user=u;enter();}else showLogin();
@@ -773,8 +781,10 @@ K.start=cfg=>{
 </script>
 <script>
 const {esc,money,T,add,upd,get,today,addDays,diffDays,fmtDate,fmtDay,badge,sum,pad}=K;
-const GROUPS=['Choir','Youth','Men\u2019s Fellowship','Women\u2019s Fellowship','Ushers'];
-const TYPES=['Tithe','Offering','Welfare dues','Building fund','Thanksgiving'];
+const GROUPS0=['Choir','Youth','Men\u2019s Fellowship','Women\u2019s Fellowship','Ushers'];
+const groups=()=>{const g=K.S.settings.groups;return Array.isArray(g)&&g.length?g:GROUPS0;};
+const TYPES0=['Tithe','Offering','Welfare dues','Building fund','Thanksgiving'];
+const types=()=>{const t=K.S.settings.types;return Array.isArray(t)&&t.length?t:TYPES0;};
 const mname=id=>{const m=get('members',id);return m?m.name:'';};
 const mOpts=()=>T('members').map(m=>({v:m.id,l:m.name+' ('+m.code+')'}));
 const paidTo=p=>sum(T('contributions').filter(c=>c.memberId===p.memberId&&c.type===p.purpose),c=>c.amount);
@@ -782,18 +792,20 @@ const lastSunday=()=>{let d=today();while(K.parse(d).getDay()!==0)d=addDays(d,-1
 const receipt=c=>({title:'Contribution receipt',meta:[['Receipt',c.ref],['Date',fmtDate(c.date)],['Member',mname(c.memberId)||'Anonymous'],['Type',c.type],['Method',c.method]],totals:[['Amount received',money(c.amount),1]],foot:'God bless you'});
 
 const APP_CONFIG={
+ cloudSeed(K){return {};},
+ cloudTagline:'Members, giving, pledges, services and attendance, with statements members can trust. Saved online and on your device, so it keeps working without internet.',
  id:'church',version:1,name:'Emmanuel Chapel',product:'Church and Association Manager',sender:'EMMANUELCH',phone:'0322 000 555',
  ink:'#4b2142',accent:'#d6a24b',accentInk:'#2a1806',smsBalance:610,
  tagline:'Members, giving, attendance and pledges \u2014 on the church\u2019s own computer, with statements members can trust.',
- users:[{name:'Elder Yaw Asante',role:'Financial secretary'},{name:'Deaconess Abena Owusu',role:'Secretary'}],
- nav:[{id:'give',label:'Contributions',icon:'cash'},{id:'members',label:'Members',icon:'users'},{id:'attend',label:'Attendance',icon:'scan'},{id:'pledges',label:'Pledges',icon:'flag'}],
+ users:[{name:'Elder Yaw Asante',role:'Financial secretary'},{name:'Deaconess Abena Owusu',role:'Secretary'},{name:'Rev. Kwaku Mensah',role:'Administrator'}],
+ nav:[{id:'give',label:'Contributions',icon:'cash',roles:['Administrator','Financial secretary']},{id:'members',label:'Members',icon:'users'},{id:'events',label:'Services and events',icon:'cal'},{id:'attend',label:'Attendance',icon:'scan'},{id:'pledges',label:'Pledges',icon:'flag',roles:['Administrator','Financial secretary']},{id:'setup',label:'Church setup',icon:'gear',roles:['Administrator']}],
 
  seed(K){
   const r=K.rng(33);
   const M=[['Yaw Asante','Male','Men\u2019s Fellowship'],['Abena Owusu','Female','Women\u2019s Fellowship'],['Kwame Mensah','Male','Choir'],['Ama Serwaa','Female','Choir'],['Kofi Boateng','Male','Ushers'],['Akosua Frimpong','Female','Women\u2019s Fellowship'],
    ['Kwesi Appiah','Male','Youth'],['Efua Quaye','Female','Youth'],['Nana Yaa Ofori','Female','Choir'],['Kojo Antwi','Male','Men\u2019s Fellowship'],['Adwoa Badu','Female','Women\u2019s Fellowship'],['Fiifi Ansah','Male','Ushers'],
    ['Esi Mensima','Female','Youth'],['Kwabena Osei','Male','Men\u2019s Fellowship'],['Afia Kyei','Female','Women\u2019s Fellowship'],['Selorm Agbenyega','Male','Choir'],['Ewurabena Aidoo','Female','Choir'],['Kweku Baidoo','Male','Ushers'],['Naa Dedei Lamptey','Female','Youth'],['Ibrahim Tetteh','Male','Men\u2019s Fellowship']];
-  const members=M.map((m,i)=>({id:'m'+(i+1),code:'ECH-M-'+pad(i+1,4),name:m[0],gender:m[1],group:m[2],phone:'024000'+(4001+i),joined:addDays(today(),-(120+i*47))}));
+  const members=M.map((m,i)=>({id:'m'+(i+1),code:'M-'+pad(i+1,4),name:m[0],gender:m[1],group:m[2],phone:'024000'+(4001+i),joined:addDays(today(),-(120+i*47))}));
   const contributions=[];let n=1;
   const ls=lastSunday();
   for(let w=7;w>=0;w--){
@@ -815,9 +827,9 @@ const APP_CONFIG={
  views:{
   give(el){
    K.crud(el,{table:'contributions',noun:'contribution',addLabel:'Record contribution',search:[c=>mname(c.memberId)||'anonymous','type','ref'],searchPh:'Search by member, type or receipt\u2026',range:{key:'date',def:'month'},sort:(a,b)=>b.date.localeCompare(a.date)||b.ref.localeCompare(a.ref),
-    chips:[{l:'All types'}].concat(TYPES.map(t=>({l:t,fn:c=>c.type===t}))),
+    chips:[{l:'All types'}].concat(types().map(t=>({l:t,fn:c=>c.type===t}))),
     cols:[{l:'Date',f:c=>fmtDate(c.date)},{l:'Member',f:c=>c.memberId?'<b>'+esc(mname(c.memberId))+'</b>':'<span class="muted">Anonymous</span>'},{l:'Type',f:c=>badge(c.type,c.type==='Tithe'?'info':c.type==='Building fund'?'warn':'mute')},{l:'Method',k:'method'},{l:'Receipt',k:'ref'},{l:'Amount',cls:'num',f:c=>'<b>'+money(c.amount)+'</b>'}],
-    fields:[{k:'memberId',l:'Member (leave empty for anonymous)',t:'pick',opts:mOpts,w:'full'},{k:'type',l:'Type',t:'select',opts:TYPES,blank:false},{k:'amount',l:'Amount (GH\u20B5)',t:'number',step:'0.01',req:1},{k:'method',l:'Method',t:'select',opts:['Cash','Mobile Money','Cheque','Bank transfer'],blank:false},{k:'date',l:'Date',t:'date',req:1}],
+    fields:[{k:'memberId',l:'Member (leave empty for anonymous)',t:'pick',opts:mOpts,w:'full'},{k:'type',l:'Type',t:'select',opts:types,blank:false},{k:'amount',l:'Amount (GH\u20B5)',t:'number',step:'0.01',req:1},{k:'method',l:'Method',t:'select',opts:['Cash','Mobile Money','Cheque','Bank transfer'],blank:false},{k:'date',l:'Date',t:'date',req:1}],
     defaults:()=>({date:today(),type:'Tithe'}),
     before:(v,row)=>{if(!row)v.ref=K.code('RC-','contributions','ref');return v;},
     after:(row,isNew)=>{if(isNew&&row.memberId){const m=get('members',row.memberId);if(m)K.sms(m.phone,K.S.settings.org+': We received your '+row.type.toLowerCase()+' of '+money(row.amount)+'. Receipt '+row.ref+'. God bless you.','Receipt',m.name);}},
@@ -827,22 +839,24 @@ const APP_CONFIG={
 
   members(el){
    K.crud(el,{table:'members',noun:'member',addLabel:'Add member',search:['name','code','group','phone'],searchPh:'Search members\u2026',sort:(a,b)=>a.name.localeCompare(b.name),
-    chips:[{l:'Everyone'}].concat(GROUPS.map(g=>({l:g,fn:m=>m.group===g}))),
+    chips:[{l:'Everyone'}].concat(groups().map(g=>({l:g,fn:m=>m.group===g}))),
     cols:[{l:'Member',f:m=>'<b>'+esc(m.name)+'</b><span class="sub2">'+esc(m.code)+'</span>'},{l:'Group',f:m=>badge(m.group,'info')},{l:'Phone',k:'phone'},{l:'Joined',f:m=>fmtDate(m.joined)}],
-    fields:[{k:'name',l:'Full name',req:1,w:'full'},{k:'gender',l:'Gender',t:'select',opts:['Female','Male']},{k:'group',l:'Group',t:'select',opts:GROUPS,req:1},{k:'phone',l:'Phone',t:'tel',req:1},{k:'joined',l:'Date joined',t:'date'}],
-    defaults:()=>({joined:today()}),before:(v,row)=>{if(!row)v.code=K.code('ECH-M-','members');return v;},
+    fields:[{k:'name',l:'Full name',req:1,w:'full'},{k:'gender',l:'Gender',t:'select',opts:['Female','Male']},{k:'group',l:'Group',t:'select',opts:groups,req:1},{k:'phone',l:'Phone',t:'tel',req:1},{k:'joined',l:'Date joined',t:'date'}],
+    defaults:()=>({joined:today()}),before:(v,row)=>{if(!row)v.code=K.code('M-','members');return v;},
     actions:[{a:'s',l:'Statement',fn:m=>{const yr=today().slice(0,4);const rows=T('contributions').filter(c=>c.memberId===m.id&&c.date.slice(0,4)===yr).sort((a,b)=>a.date.localeCompare(b.date));
       K.printDoc('Giving statement \u2014 '+m.name+' ('+m.code+') \u2014 '+yr,'<table><thead><tr><th>Date</th><th>Type</th><th>Receipt</th><th class="n">Amount</th></tr></thead><tbody>'+rows.map(c=>'<tr><td>'+fmtDate(c.date)+'</td><td>'+esc(c.type)+'</td><td>'+esc(c.ref)+'</td><td class="n">'+money(c.amount)+'</td></tr>').join('')+'<tr class="tot"><td colspan="3">Total for '+yr+'</td><td class="n">'+money(sum(rows,c=>c.amount))+'</td></tr></tbody></table>');}}]});
   },
 
   attend(el){
-   const st={ev:lastSunday()===today()?'e1':'e1'};
+   const latest=()=>(T('events').filter(e=>e.date<=today()).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time))[0]||{}).id;
+   const st={ev:latest()};
    const present=(e,m)=>T('attendance').some(a=>a.eventId===e&&a.memberId===m);
    const draw=()=>{
     const evs=T('events').filter(e=>e.date<=addDays(today(),0)).sort((a,b)=>b.date.localeCompare(a.date));
+    if(!evs.length){el.innerHTML=K.empty('No services yet','Add today\u2019s service under Services and events, then mark attendance here.');return;}
     const mem=T('members').slice().sort((a,b)=>a.name.localeCompare(b.name));const n=mem.filter(m=>present(st.ev,m.id)).length;
     el.innerHTML='<div class="bar"><label class="fld"><span>Service or event</span><select data-chg="ev" style="min-width:260px">'+evs.map(e=>'<option value="'+e.id+'"'+(e.id===st.ev?' selected':'')+'>'+esc(e.name)+' \u2014 '+fmtDate(e.date)+'</option>').join('')+'</select></label>'+
-     '<label class="fld"><span>Check in by member number</span><input id="cc" placeholder="ECH-M-0001" style="min-width:200px"></label><span class="sp"></span>'+badge(n+' of '+mem.length+' present',n/mem.length>.6?'ok':'warn')+'</div>'+
+     '<label class="fld"><span>Check in by member number</span><input id="cc" placeholder="M-0001" style="min-width:200px"></label><span class="sp"></span>'+badge(n+' of '+mem.length+' present',n/mem.length>.6?'ok':'warn')+'</div>'+
      '<div class="card tc">'+K.table([{l:'Member',f:m=>'<b>'+esc(m.name)+'</b><span class="sub2">'+esc(m.code)+'</span>'},{l:'Group',k:'group'},{l:'Status',f:m=>present(st.ev,m.id)?badge('Present','ok'):'<span class="muted">Not marked</span>'},
       {l:'',cls:'acts',f:m=>'<button class="btn sm '+(present(st.ev,m.id)?'':'acc')+'" data-act="tog" data-id="'+m.id+'">'+(present(st.ev,m.id)?'Undo':'Mark present')+'</button>'}],mem)+'</div>';
     el.querySelector('#cc').onkeydown=e=>{if(e.key!=='Enter')return;const m=T('members').find(x=>x.code.toLowerCase()===e.target.value.trim().toLowerCase());if(!m){K.toast('No member with that number','bad');return;}if(!present(st.ev,m.id))add('attendance',{eventId:st.ev,memberId:m.id});K.toast(m.name+' marked present','ok');draw();el.querySelector('#cc').focus();};
@@ -851,11 +865,28 @@ const APP_CONFIG={
    K.bind(el,{ev:v=>{st.ev=v;draw();},tog:id=>{if(present(st.ev,id))K.S.t.attendance=T('attendance').filter(a=>!(a.eventId===st.ev&&a.memberId===id));else add('attendance',{eventId:st.ev,memberId:id});K.save();draw();}});
   },
 
+  events(el){
+   K.crud(el,{table:'events',noun:'service or event',addLabel:'Add service or event',search:['name','venue'],sort:(a,b)=>(b.date+b.time).localeCompare(a.date+a.time),
+    chips:[{l:'Upcoming',fn:e=>e.date>=today()},{l:'Past',fn:e=>e.date<today()},{l:'All'}],
+    cols:[{l:'When',f:e=>'<b>'+fmtDay(e.date)+'</b><span class="sub2">'+esc(e.time||'')+'</span>'},{l:'Service or event',f:e=>'<b>'+esc(e.name)+'</b><span class="sub2">'+esc(e.venue||'')+'</span>'},{l:'Attendance',cls:'num',f:e=>T('attendance').filter(a=>a.eventId===e.id).length}],
+    fields:[{k:'name',l:'Name',req:1,w:'full',ph:'e.g. Sunday service'},{k:'date',l:'Date',t:'date',req:1},{k:'time',l:'Time',t:'time'},{k:'venue',l:'Venue'}],
+    defaults:()=>({name:'Sunday service',date:today(),time:'09:00',venue:'Main sanctuary'})});
+  },
+
+  setup(el){
+   const st=K.S.settings;
+   el.innerHTML='<div class="grid2"><div class="card"><h3>Groups and fellowships</h3><p class="muted small" style="margin-bottom:10px">One per line. Members are put in one of these.</p><textarea id="sg" rows="8" style="width:100%">'+esc(groups().join('\n'))+'</textarea></div>'+
+    '<div class="card"><h3>Types of giving</h3><p class="muted small" style="margin-bottom:10px">One per line, e.g. Tithe, Offering, Welfare dues, Building fund.</p><textarea id="stp" rows="8" style="width:100%">'+esc(types().join('\n'))+'</textarea></div></div>'+
+    '<div style="margin-top:14px"><button class="btn pri" data-act="save">Save</button></div>';
+   const lines=id=>el.querySelector(id).value.split('\n').map(x=>x.trim()).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i);
+   K.bind(el,{save:()=>{const g=lines('#sg'),t=lines('#stp');if(!g.length||!t.length){K.toast('Keep at least one group and one type','bad');return;}st.groups=g;st.types=t;K.save();K.log('Church setup updated');K.toast('Saved','ok');}});
+  },
+
   pledges(el){
    K.crud(el,{table:'pledges',noun:'pledge',addLabel:'Add pledge',search:[p=>mname(p.memberId),'purpose'],sort:(a,b)=>a.due.localeCompare(b.due),
     cols:[{l:'Member',f:p=>'<b>'+esc(mname(p.memberId))+'</b><span class="sub2">'+esc(p.purpose)+'</span>'},{l:'Pledged',cls:'num',f:p=>money(p.amount)},{l:'Paid so far',cls:'num',f:p=>money(paidTo(p))},
      {l:'Progress',f:p=>{const pc=Math.round(paidTo(p)/p.amount*100);return '<div style="min-width:130px">'+K.prog(pc,pc>=100?'':pc>=50?'acc':'warn')+'<span class="sub2">'+Math.min(100,pc)+'% \u00B7 due '+fmtDate(p.due)+'</span></div>';}}],
-    fields:[{k:'memberId',l:'Member',t:'pick',opts:mOpts,req:1,w:'full'},{k:'purpose',l:'Purpose',t:'select',opts:['Building fund','Thanksgiving','Welfare dues'],blank:false},{k:'amount',l:'Amount pledged (GH\u20B5)',t:'number',step:'0.01',req:1},{k:'due',l:'Due date',t:'date',req:1}],
+    fields:[{k:'memberId',l:'Member',t:'pick',opts:mOpts,req:1,w:'full'},{k:'purpose',l:'Purpose',t:'select',opts:()=>types().filter(t=>!/^(tithe|offering)$/i.test(t)),blank:false},{k:'amount',l:'Amount pledged (GH\u20B5)',t:'number',step:'0.01',req:1},{k:'due',l:'Due date',t:'date',req:1}],
     actions:[{a:'p',l:'Record payment',fn:(p,paint)=>K.formModal({title:'Payment towards '+p.purpose,fields:[{k:'amount',l:'Amount (GH\u20B5)',t:'number',step:'0.01',req:1,def:Math.max(0,p.amount-paidTo(p))},{k:'method',l:'Method',t:'select',opts:['Cash','Mobile Money','Cheque','Bank transfer'],blank:false}],
       onSave:v=>{if(!(v.amount>0)){K.toast('Enter an amount','bad');return false;}const c=add('contributions',{memberId:p.memberId,type:p.purpose,amount:v.amount,method:v.method,date:today(),ref:K.code('RC-','contributions','ref')});K.log('Pledge payment '+money(v.amount)+' \u2014 '+mname(p.memberId));paint();K.showReceipt(receipt(c));}})}]});
   }
@@ -868,7 +899,7 @@ const APP_CONFIG={
   const cnt=ls?T('attendance').filter(a=>a.eventId===ls.id).length:0;
   const owed=sum(T('pledges'),p=>Math.max(0,p.amount-paidTo(p)));
   return{
-   kpis:[{l:'Members',v:ms.length,s:GROUPS.length+' groups'},{l:'Given this month',v:money(sum(month,c=>c.amount)),s:month.length+' contributions',tone:'ok'},{l:'Last Sunday\u2019s attendance',v:cnt,s:Math.round(cnt/ms.length*100)+'% of members'},{l:'Pledges still to come',v:money(owed),s:T('pledges').length+' active pledges',tone:'warn'}],
+   kpis:[{l:'Members',v:ms.length,s:groups().length+' groups'},{l:'Given this month',v:money(sum(month,c=>c.amount)),s:month.length+' contributions',tone:'ok'},{l:'Last Sunday\u2019s attendance',v:cnt,s:(ms.length?Math.round(cnt/ms.length*100):0)+'% of members'},{l:'Pledges still to come',v:money(owed),s:T('pledges').length+' active pledges',tone:'warn'}],
    chart:{title:'Giving per week \u2014 last 8 weeks (GH\u20B5)',unit:'money',data:Array.from({length:8},(_,i)=>{const end=addDays(t,-7*(7-i)),start=addDays(end,-6);const d=K.parse(end);return{l:d.getDate()+'/'+(d.getMonth()+1),v:sum(cs.filter(c=>c.date>=start&&c.date<=end),c=>c.amount)};})},
    lists:[{title:'Coming up',items:T('events').filter(e=>e.date>=t).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4).map(e=>({t:e.name,s:e.venue+' \u00B7 '+e.time,r:fmtDay(e.date)})),empty:'No events scheduled.'}]
   };
@@ -876,7 +907,7 @@ const APP_CONFIG={
  smsGroups(K){
   return [{l:'All members',people:()=>T('members').map(m=>({name:m.name,phone:m.phone}))},
    {l:'Members absent at last Sunday\u2019s service',people:()=>T('members').filter(m=>!T('attendance').some(a=>a.eventId==='e1'&&a.memberId===m.id)).map(m=>({name:m.name,phone:m.phone}))}]
-   .concat(GROUPS.map(g=>({l:'Members of '+g,people:()=>T('members').filter(m=>m.group===g).map(m=>({name:m.name,phone:m.phone}))})));
+   .concat(groups().map(g=>({l:'Members of '+g,people:()=>T('members').filter(m=>m.group===g).map(m=>({name:m.name,phone:m.phone}))})));
  },
  smsTemplates:[{l:'Service reminder',text:'Dear {name}, you are warmly invited to service this Sunday at 9am at Emmanuel Chapel. God bless you.'},{l:'Dues reminder',text:'Dear {name}, kindly remember your welfare dues for this month. Thank you and God bless you.'},{l:'Thank you',text:'Dear {name}, thank you for your faithful giving. May God richly bless you and your family.'}]
 };
