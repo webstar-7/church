@@ -795,6 +795,27 @@ const paidTo=p=>sum(T('contributions').filter(c=>c.memberId===p.memberId&&c.type
 const lastSunday=()=>{let d=today();while(K.parse(d).getDay()!==0)d=addDays(d,-1);return d;};
 const receipt=c=>({title:'Contribution receipt',meta:[['Receipt',c.ref],['Date',fmtDate(c.date)],['Member',mname(c.memberId)||'Anonymous'],['Type',c.type],['Method',c.method]],totals:[['Amount received',money(c.amount),1]],foot:'God bless you'});
 
+
+// How to use: the narrated video for the signed-in person's role, the other roles' videos, and the written steps
+const NT_GUIDE_ROLES={"Secretary": "church-secretary"},NT_GUIDE_DEFAULT='church-admin';
+function ntHowto(el){
+  const e=K.esc;
+  el.innerHTML=K.empty('Loading the guides\u2026');
+  fetch('assets/guides/guides.json').then(r=>r.json()).then(G=>{
+   const u=K.user()||{};const mine=(u.isOwner?null:NT_GUIDE_ROLES[u.role])||NT_GUIDE_DEFAULT;
+   let cur=mine;
+   const draw=()=>{
+    const g=G.find(x=>x.id===cur)||G[0];
+    el.innerHTML='<div class="card" style="padding:14px"><video controls playsinline preload="none" poster="assets/guides/'+g.id+'.jpg" style="width:100%;border-radius:10px;background:#000;aspect-ratio:16/9;display:block" aria-label="Video guide: '+e(g.app)+' for '+e(g.user)+'"><source src="assets/guides/'+g.id+'.mp4" type="video/mp4"></video>'+
+     '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px"><div><b>'+e(g.app)+' \u2014 for '+e(g.user)+'</b><div class="small muted">'+e(g.helpLine||'')+'</div></div>'+
+     (G.length>1?'<div class="chips">'+G.map(x=>'<button type="button" class="'+(x.id===cur?'on':'')+'" data-g="'+x.id+'">'+e(x.user)+'</button>').join('')+'</div>':'')+'</div></div>'+
+     '<div class="grid2" style="margin-top:14px">'+g.sections.map(s=>'<div class="card"><h3>'+e(s.title)+'</h3><ol style="margin:6px 0 0 18px;line-height:1.6">'+s.steps.map(st=>'<li>'+e(st.label)+'</li>').join('')+'</ol>'+(s.tip?'<p class="small muted" style="margin-top:8px">'+e(s.tip.label)+'</p>':'')+'</div>').join('')+'</div>';
+    el.querySelectorAll('[data-g]').forEach(b=>{b.onclick=()=>{cur=b.dataset.g;draw();window.scrollTo(0,0);};});
+   };
+   draw();
+  }).catch(()=>{el.innerHTML=K.empty('The guides need the internet the first time','Connect and open How to use again.');});
+}
+
 const APP_CONFIG={
  cloudSeed(K){return {};},
  cloudTagline:'Members, giving, pledges, services and attendance, with statements members can trust. Saved online and on your device, so it keeps working without internet.',
@@ -802,7 +823,7 @@ const APP_CONFIG={
  ink:'#4b2142',accent:'#d6a24b',accentInk:'#2a1806',smsBalance:610,
  tagline:'Members, giving, attendance and pledges \u2014 on the church\u2019s own computer, with statements members can trust.',
  users:[{name:'Elder Yaw Asante',role:'Financial secretary'},{name:'Deaconess Abena Owusu',role:'Secretary'},{name:'Rev. Kwaku Mensah',role:'Administrator'}],
- nav:[{id:'give',label:'Contributions',icon:'cash',roles:['Administrator','Financial secretary']},{id:'members',label:'Members',icon:'users'},{id:'events',label:'Services and events',icon:'cal'},{id:'attend',label:'Attendance',icon:'scan'},{id:'pledges',label:'Pledges',icon:'flag',roles:['Administrator','Financial secretary']},{id:'setup',label:'Church setup',icon:'gear',roles:['Administrator']}],
+ nav:[{id:'give',label:'Contributions',icon:'cash',roles:['Administrator','Financial secretary']},{id:'members',label:'Members',icon:'users'},{id:'events',label:'Services and events',icon:'cal'},{id:'attend',label:'Attendance',icon:'scan'},{id:'pledges',label:'Pledges',icon:'flag',roles:['Administrator','Financial secretary']},{id:'setup',label:'Church setup',icon:'gear',roles:['Administrator']},{id:'howto',label:'How to use',icon:'book'}],
 
  seed(K){
   const r=K.rng(33);
@@ -829,6 +850,7 @@ const APP_CONFIG={
  },
 
  views:{
+  howto(el){ntHowto(el);},
   give(el){
    K.crud(el,{table:'contributions',noun:'contribution',addLabel:'Record contribution',search:[c=>mname(c.memberId)||'anonymous','type','ref'],searchPh:'Search by member, type or receipt\u2026',range:{key:'date',def:'month'},sort:(a,b)=>b.date.localeCompare(a.date)||b.ref.localeCompare(a.ref),
     chips:[{l:'All types'}].concat(types().map(t=>({l:t,fn:c=>c.type===t}))),
