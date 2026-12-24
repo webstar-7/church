@@ -1,7 +1,7 @@
 # NYANSATEK Church & Association
 
 Members and groups, tithes, offerings and dues with receipts, pledges, services and attendance, and giving statements.
-Served at https://webstar-7.github.io/church/ and sold through https://nyansatek.systems/product-church.html (GH₵200/month, GH₵2,000/year).
+Served at https://church.nyansatek.systems/ and sold through https://nyansatek.systems/product-church.html (GH₵200/month, GH₵2,000/year).
 
 - **Live edition** (default): owners sign in with their email, staff with a username the owner creates in Settings › Users.
   Roles: Administrator, Financial secretary and Secretary (the secretary does not see giving). Groups and types of giving are set in Church setup.
