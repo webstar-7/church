@@ -349,12 +349,12 @@ const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const fmtDate=s=>{if(!s)return '\u2014';const d=parse(s);return d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear();};
 const fmtDay=s=>{const d=parse(s);return DOW[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()];};
 const nowTime=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes());};
-const money=n=>'GH\u20B5'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const LOC=()=>window.NT_LOC||{s:'GH\u20B5',d:2}; const CURS=()=>LOC().s.trim(); const money=n=>{const c=LOC();return c.s+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:c.d,maximumFractionDigits:c.d});};
 const sum=(a,f)=>a.reduce((s,x)=>s+(f?f(x):x),0);
 const firstName=n=>{n=String(n||'').replace(/^((mr|mrs|ms|dr|pharm|rev|pastor|elder|nurse|madam|hon|prof|deaconess|deacon)\.?\s+)+/i,'');return n.split(/\s+/)[0]||'';};
 const initials=n=>String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const hex2rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')';};
-Object.assign(K,{firstName,esc,pad,today,addDays,diffDays,fmtDate,fmtDay,nowTime,money,sum,initials,dstr,parse});
+Object.assign(K,{firstName,esc,pad,today,addDays,diffDays,fmtDate,fmtDay,nowTime,money,sum,initials,dstr,parse,cur:CURS});
 K.rng=seed=>{let s=(seed>>>0)||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};};
 K.pick=(r,arr)=>arr[Math.floor(r()*arr.length)];
 
@@ -917,7 +917,7 @@ const APP_CONFIG={
    K.crud(el,{table:'contributions',noun:'contribution',addLabel:'Record contribution',search:[c=>mname(c.memberId)||'anonymous','type','ref'],searchPh:'Search by member, type or receipt\u2026',range:{key:'date',def:'month'},sort:(a,b)=>b.date.localeCompare(a.date)||b.ref.localeCompare(a.ref),
     chips:[{l:'All types'}].concat(types().map(t=>({l:t,fn:c=>c.type===t}))),
     cols:[{l:'Date',f:c=>fmtDate(c.date)},{l:'Member',f:c=>c.memberId?'<b>'+esc(mname(c.memberId))+'</b>':'<span class="muted">Anonymous</span>'},{l:'Type',f:c=>badge(c.type,c.type==='Tithe'?'info':c.type==='Building fund'?'warn':'mute')},{l:'Method',k:'method'},{l:'Receipt',k:'ref'},{l:'Amount',cls:'num',f:c=>'<b>'+money(c.amount)+'</b>'}],
-    fields:[{k:'memberId',l:'Member (leave empty for anonymous)',t:'pick',opts:mOpts,w:'full'},{k:'type',l:'Type',t:'select',opts:types,blank:false},{k:'amount',l:'Amount (GH\u20B5)',t:'number',step:'0.01',req:1},{k:'method',l:'Method',t:'select',opts:['Cash','Mobile Money','Cheque','Bank transfer'],blank:false},{k:'date',l:'Date',t:'date',req:1}],
+    fields:[{k:'memberId',l:'Member (leave empty for anonymous)',t:'pick',opts:mOpts,w:'full'},{k:'type',l:'Type',t:'select',opts:types,blank:false},{k:'amount',l:'Amount ('+K.cur()+')',t:'number',step:'0.01',req:1},{k:'method',l:'Method',t:'select',opts:['Cash','Mobile Money','Cheque','Bank transfer'],blank:false},{k:'date',l:'Date',t:'date',req:1}],
     defaults:()=>({date:today(),type:'Tithe'}),
     before:(v,row)=>{if(!row)v.ref=K.code('RC-','contributions','ref');return v;},
     after:(row,isNew)=>{if(isNew&&row.memberId){const m=get('members',row.memberId);if(m)K.sms(m.phone,K.S.settings.org+': We received your '+row.type.toLowerCase()+' of '+money(row.amount)+'. Receipt '+row.ref+'. God bless you.','Receipt',m.name);}},
@@ -974,8 +974,8 @@ const APP_CONFIG={
    K.crud(el,{table:'pledges',noun:'pledge',addLabel:'Add pledge',search:[p=>mname(p.memberId),'purpose'],sort:(a,b)=>a.due.localeCompare(b.due),
     cols:[{l:'Member',f:p=>'<b>'+esc(mname(p.memberId))+'</b><span class="sub2">'+esc(p.purpose)+'</span>'},{l:'Pledged',cls:'num',f:p=>money(p.amount)},{l:'Paid so far',cls:'num',f:p=>money(paidTo(p))},
      {l:'Progress',f:p=>{const pc=Math.round(paidTo(p)/p.amount*100);return '<div style="min-width:130px">'+K.prog(pc,pc>=100?'':pc>=50?'acc':'warn')+'<span class="sub2">'+Math.min(100,pc)+'% \u00B7 due '+fmtDate(p.due)+'</span></div>';}}],
-    fields:[{k:'memberId',l:'Member',t:'pick',opts:mOpts,req:1,w:'full'},{k:'purpose',l:'Purpose',t:'select',opts:()=>types().filter(t=>!/^(tithe|offering)$/i.test(t)),blank:false},{k:'amount',l:'Amount pledged (GH\u20B5)',t:'number',step:'0.01',req:1},{k:'due',l:'Due date',t:'date',req:1}],
-    actions:[{a:'p',l:'Record payment',fn:(p,paint)=>K.formModal({title:'Payment towards '+p.purpose,fields:[{k:'amount',l:'Amount (GH\u20B5)',t:'number',step:'0.01',req:1,def:Math.max(0,p.amount-paidTo(p))},{k:'method',l:'Method',t:'select',opts:['Cash','Mobile Money','Cheque','Bank transfer'],blank:false}],
+    fields:[{k:'memberId',l:'Member',t:'pick',opts:mOpts,req:1,w:'full'},{k:'purpose',l:'Purpose',t:'select',opts:()=>types().filter(t=>!/^(tithe|offering)$/i.test(t)),blank:false},{k:'amount',l:'Amount pledged ('+K.cur()+')',t:'number',step:'0.01',req:1},{k:'due',l:'Due date',t:'date',req:1}],
+    actions:[{a:'p',l:'Record payment',fn:(p,paint)=>K.formModal({title:'Payment towards '+p.purpose,fields:[{k:'amount',l:'Amount ('+K.cur()+')',t:'number',step:'0.01',req:1,def:Math.max(0,p.amount-paidTo(p))},{k:'method',l:'Method',t:'select',opts:['Cash','Mobile Money','Cheque','Bank transfer'],blank:false}],
       onSave:v=>{if(!(v.amount>0)){K.toast('Enter an amount','bad');return false;}const c=add('contributions',{memberId:p.memberId,type:p.purpose,amount:v.amount,method:v.method,date:today(),ref:K.code('RC-','contributions','ref')});K.log('Pledge payment '+money(v.amount)+' \u2014 '+mname(p.memberId));paint();K.showReceipt(receipt(c));}})}]});
   }
  },
@@ -988,7 +988,7 @@ const APP_CONFIG={
   const owed=sum(T('pledges'),p=>Math.max(0,p.amount-paidTo(p)));
   return{
    kpis:[{l:'Members',v:ms.length,s:groups().length+' groups'},{l:'Given this month',v:money(sum(month,c=>c.amount)),s:month.length+' contributions',tone:'ok'},{l:'Last Sunday\u2019s attendance',v:cnt,s:(ms.length?Math.round(cnt/ms.length*100):0)+'% of members'},{l:'Pledges still to come',v:money(owed),s:T('pledges').length+' active pledges',tone:'warn'}],
-   chart:{title:'Giving per week \u2014 last 8 weeks (GH\u20B5)',unit:'money',data:Array.from({length:8},(_,i)=>{const end=addDays(t,-7*(7-i)),start=addDays(end,-6);const d=K.parse(end);return{l:d.getDate()+'/'+(d.getMonth()+1),v:sum(cs.filter(c=>c.date>=start&&c.date<=end),c=>c.amount)};})},
+   chart:{title:'Giving per week \u2014 last 8 weeks ('+K.cur()+')',unit:'money',data:Array.from({length:8},(_,i)=>{const end=addDays(t,-7*(7-i)),start=addDays(end,-6);const d=K.parse(end);return{l:d.getDate()+'/'+(d.getMonth()+1),v:sum(cs.filter(c=>c.date>=start&&c.date<=end),c=>c.amount)};})},
    lists:[{title:'Coming up',items:T('events').filter(e=>e.date>=t).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4).map(e=>({t:e.name,s:e.venue+' \u00B7 '+e.time,r:fmtDay(e.date)})),empty:'No events scheduled.'}]
   };
  },
