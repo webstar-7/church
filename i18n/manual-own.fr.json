@@ -1,0 +1,32 @@
+{
+"setup": {"t": "Configurer votre église ou association (dans cet ordre)", "jump": "Mise en route", "body": [["ol", [
+ "Vérifiez votre nom, votre téléphone et votre adresse, et ajoutez votre logo, dans Réglages. {go:settings|Ouvrir les Réglages}",
+ "Ouvrez <b>Configuration de l’église</b> : listez vos groupes et communautés (Hommes, Femmes, Jeunes…) et vos types de dons (Dîme, Offrande, Cotisation d’entraide, Fonds de construction…), un par ligne, puis enregistrez. {go:setup}",
+ "Créez les identifiants : <b>Trésorier</b> pour la personne qui enregistre l’argent, <b>Secrétaire</b> pour les membres et les présences. Seuls l’administrateur et le trésorier voient l’argent. {go:settings|Ouvrir les Réglages}",
+ "Ajoutez vos membres avec leur téléphone et leur groupe. {go:members}",
+ "Ajoutez vos cultes et événements réguliers. {go:events}"]]]},
+"screens": {"t": "Ce que fait chaque écran", "jump": "Écrans", "body": [["screens", [
+ ["dashboard", "Vue d’ensemble", "Dons du mois et par semaine, présences du dernier dimanche et événements à venir."],
+ ["give", "Dons", "Enregistrer dîmes, offrandes, cotisations et autres dons, avec un reçu pour chacun."],
+ ["members", "Membres", "Vos membres, leur groupe et le relevé de dons de chacun."],
+ ["events", "Cultes et événements", "Cultes, réunions et événements, à venir et passés."],
+ ["attend", "Présences", "Noter qui est venu à chaque culte ou événement."],
+ ["pledges", "Promesses de dons", "Les promesses, ce qui a été versé et ce qui reste à venir."],
+ ["setup", "Configuration de l’église", "Groupes et communautés, et types de dons."],
+ ["sms", "Messages", "Rappels de culte, rappels de cotisation et messages de remerciement."],
+ ["settings", "Réglages", "Informations, logo, identifiants du personnel, SMS et nom d’expéditeur, votre formule."]]]]},
+"giving": {"t": "Enregistrer les dons", "jump": "Enregistrer les dons", "body": [["ol", [
+ "Ouvrez <b>Dons</b> → <b>Enregistrer un don</b>. {go:give}",
+ "Choisissez le membre (ou laissez vide pour une offrande anonyme), le type de don, le montant et le mode de paiement.",
+ "Enregistrez. Un numéro de reçu est attribué et, au Ghana, le membre reçoit un reçu par SMS (si les reçus sont activés).",
+ "Après un culte, enregistrez l’offrande générale comme un seul don anonyme."]],
+ ["tip", "Les membres font confiance à ce qu’ils peuvent vérifier. En fin d’année, imprimez le <b>Relevé</b> de chaque membre depuis sa fiche."]]},
+"pledges": {"t": "Promesses de dons", "jump": "Promesses de dons", "body": [["ol", [
+ "Ouvrez <b>Promesses de dons</b> → <b>Ajouter une promesse</b> : membre, objet (ex. Fonds de construction), montant et échéance. {go:pledges}",
+ "Quand il verse une partie, touchez <b>Enregistrer un paiement</b> sur la promesse. La barre de progression se remplit.",
+ "Voyez qui doit encore dans <b>Promesses encore à recevoir</b>, et envoyez-leur un rappel bienveillant depuis Messages. {go:sms|Ouvrir Messages}"]]]},
+"attend": {"t": "Présences", "jump": "Présences", "body": [["ol", [
+ "Ajoutez d’abord le culte ou l’événement dans <b>Cultes et événements</b>. {go:events}",
+ "Ouvrez <b>Présences</b>, choisissez le culte et touchez chaque membre présent. Touchez <b>Enregistrer</b>. {go:attend}",
+ "Le lundi, ouvrez <b>Messages</b> → <b>Membres absents au culte de dimanche dernier</b> pour prendre de leurs nouvelles. {go:sms|Ouvrir Messages}"]]]}
+}
